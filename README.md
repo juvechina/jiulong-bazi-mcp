@@ -20,6 +20,18 @@
 
 通过 **RAG（检索增强生成）** 与 **Model Context Protocol (MCP)** 架构，将 26 篇核心理论教案（含数百张表格与图解 OCR 识别结果）结构化向量化，为大模型（Claude、Cursor 等）提供正统的学术派理论检索、命理锚定与断盘规则校验能力。
 
+---
+
+## 目录
+
+- [传承背景](#传承背景)
+- [工作原理与核心架构](#工作原理与核心架构)
+- [核心功能与 API 调用片段](#核心功能与-api-调用片段)
+- [快速开始与客户端配置](#快速开始与客户端配置)
+- [开源协议与关于](#开源协议与关于)
+
+---
+
 ## 传承背景
 
 - **导师**：李九龙（九龙道长）
@@ -28,34 +40,85 @@
 
 ---
 
-## 核心功能 (MCP Tools)
+## 工作原理与核心架构
 
-1. **`search_jiulong_theory`**：
-   - 检索九龙八字理论知识库（RAG），支持按关键词、课程主题精准查询九龙道长原版口诀与判定标准。
-2. **`query_bazi_rules`**：
-   - 结构化查询九龙八字核心断盘法则（如燥湿平衡、墓库刑冲、婚姻核心原则）。
-3. **`validate_bazi_analysis`**：
-   - 校验大模型生成的八字分析草稿是否符合九龙八字学术派正统学理，自动打上理论出处标记。
+```text
+排盘 MCP (JSON 结构化八字数据)
+       │
+       ▼
+提取特征标签 (日主、月令、刑冲合害)
+       │
+       ▼
+JiulongRAGEngine (ChromaDB + 26 篇讲义/OCR 向量检索)
+       │
+       ▼
+build_jiulong_prompt() ──▶ 动态生成带溯源约束的 Prompt ──▶ 大模型 (LLM) 分析判断
+```
 
 ---
 
-## 快速安装与配置
+## 核心功能与 API 调用片段
 
-### 1. 克隆仓库
+### 1. RAG 知识检索与 Prompt 拼装 (`analyzer_helper.py`)
+
+使用者可以将排盘 MCP 输出的结构化八字 JSON 作为输入，通过 RAG 检索九龙道长原版课程讲义，一键生成带有理论锚点溯源的 Prompt：
+
+```python
+from service.rag_engine import JiulongRAGEngine
+from service.analyzer_helper import build_jiulong_prompt
+
+# 初始化 RAG 引擎
+rag = JiulongRAGEngine(notes_dir="/tmp/chenguang_processed_notes", db_path="data/chroma_db")
+rag.initialize()
+
+# 模拟排盘 MCP 输出的结构化八字数据
+mock_mcp_output = {
+    "chart_meta": {"gender": "女", "solar_datetime": "1992-05-18 09:30", "day_master": "辛金"},
+    "pillars": {
+        "year": {"stem": "壬", "branch": "申", "ten_god": "伤官"},
+        "month": {"stem": "癸", "branch": "丑", "ten_god": "食神"},
+        "day": {"stem": "辛", "branch": "巳", "ten_god": "日主"},
+        "hour": {"stem": "甲", "branch": "午", "ten_god": "正财"}
+    },
+    "relations": {"clashes": ["巳申合"], "voids": ["申酉"], "storage": ["丑"]}
+}
+
+user_question = "请帮我分析一下近年的事业走向与财富格局，并指出需要注意的命理风险。"
+
+# 检索相关教案并拼装提示词
+snippets = rag.search("身强身弱取用神与流年断事", n_results=2)
+final_prompt = build_jiulong_prompt(mock_mcp_output, user_question, snippets)
+
+print(final_prompt)
+```
+
+### 2. MCP Tool 接口注册 (`server.py`)
+
+对外暴露的 MCP 工具：
+- `search_jiulong_theory(query, n_results)`：按关键词检索九龙道长讲义。
+- `validate_bazi_analysis(analysis_text)`：校验分析结论合规性并自动打上理论出处标记。
+
+---
+
+## 快速开始与客户端配置
+
+### 1. 克隆与安装
 ```bash
 git clone https://github.com/juvechina/jiulong-bazi-mcp.git
 cd jiulong-bazi-mcp
-```
 
-### 2. 安装依赖
-```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install mcp pillow pytesseract python-docx chromadb sentence-transformers
+pip install -r requirements.txt
 ```
 
-### 3. 配置 Cursor / Claude Desktop
-在 `claude_desktop_config.json` 或 Cursor MCP 配置文件中添加：
+### 2. 运行演示用例
+```bash
+python3 examples/demo_rag_prompt.py
+```
+
+### 3. 配置 Cursor / Claude Desktop (MCP 客户端)
+在配置文件中添加：
 ```json
 {
   "mcpServers": {
@@ -79,12 +142,10 @@ pip install mcp pillow pytesseract python-docx chromadb sentence-transformers
 
 </div>
 
-本项目由 **小喵命理** 团队出品与维护。致力于用现代工程化方式重构传统命理体验。
-
+本项目由 **小喵命理** 团队出品与维护。
 - 🌐 **官方网站**：[https://www.zwds.org](https://www.zwds.org)
 - 🧭 **八字排盘**：[https://bz.zwds.org](https://bz.zwds.org)
 - 🐾 **排盘平台**：[https://pp.zwds.org](https://pp.zwds.org)
 
 ## 开源协议
-
-本项目采用 [MIT License](LICENSE) 授权许可。欢迎提交 Issue 与 Pull Request 共同完善传统子平学术派命理体系！
+本项目采用 [MIT License](LICENSE) 授权许可。
