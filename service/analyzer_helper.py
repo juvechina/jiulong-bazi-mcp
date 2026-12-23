@@ -38,30 +38,19 @@ def extract_search_queries(draft_text: str) -> list[str]:
 
 def build_jiulong_annotations(draft_text: str, rag_snippets: list[dict]) -> str:
     """
-    输入大模型初审草稿，输出九龙学术派的专业命主批注。
-    此批注可直接作为独立片段插入后续大模型提示词，实现精准校正与理论溯源。
+    输入大模型初审草稿，输出精炼的九龙道长批注。
+    格式纯粹直接：
+    九龙道长批注如下：
+    1、...
+    2、...
     """
-    lines = [
-        "【九龙道长学术派·命理批注与学术出处】",
-        "经检索河南登封中岳庙全真教李九龙（九龙道长）正统子平八字学术派课程讲义与图表，对上述分析特作如下学术批注与理论锚定："
-    ]
+    if not rag_snippets:
+        return "九龙道长批注如下：" + chr(10) + "暂无特定理论批注，严格遵循子平八字正统法则推演。"
 
-    if rag_snippets:
-        for idx, item in enumerate(rag_snippets, 1):
-            lesson = item.get("lesson", "九龙八字核心课程")
-            content = item.get("content", "").strip()
-            score = item.get("score")
-            score_desc = f" (关联度: {round(score, 4)})" if score is not None else ""
-            lines.append("")
-            lines.append(f"▶ 批注依据 [{idx}]《{lesson}》{score_desc}：")
-            lines.append(f"  {content}")
-    else:
-        lines.append("")
-        lines.append("▶ 批注依据：未命中特定章节专属条目，请严格遵循九龙八字学术派之【过三关、阴阳燥湿平衡、身强身弱取用】正统法则。")
-
-    lines.append("")
-    lines.append("【终审推演指令要求】")
-    lines.append("1. 上述九龙道长正统讲义为终审分析的最高学术依据，若初版判断中存在与上述讲义冲突之处（如调候取用、合化条件、强弱分寸），必须以上述讲义为准进行修正；")
-    lines.append("2. 输出最终结论时，要求逻辑严谨、推演闭环，并在关键论断处明确标注理论来源出处，严禁泛泛而谈或盲目迎合。")
+    lines = ["九龙道长批注如下："]
+    for idx, item in enumerate(rag_snippets, 1):
+        content = item.get("content", "").strip()
+        clean_content = " ".join(content.splitlines())
+        lines.append(f"{idx}、{clean_content}")
 
     return chr(10).join(lines)
