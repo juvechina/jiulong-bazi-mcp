@@ -41,7 +41,7 @@ def run_demo():
             break
 
     # 4. 生成输出：命主的学术派批注
-    annotation = build_jiulong_annotations(llm_draft, all_snippets[:3])
+    annotation = build_jiulong_annotations(all_snippets[:3])
 
     print(chr(10) + "【九龙 MCP 生成的命主批注（输出）】:")
     print(annotation)
