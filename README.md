@@ -2,6 +2,8 @@
 
 <div align="center">
 
+<img src="docs/banner.svg" alt="小喵命理 · 九龙八字学术派理论 RAG" width="620"/>
+
 # 小喵命理 · 九龙八字学术派理论 RAG & MCP 服务
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -68,6 +70,14 @@ pip install mcp pillow pytesseract python-docx chromadb sentence-transformers
 ---
 
 ## 关于 · 小喵命理 🐾
+
+<div align="center">
+
+<img src="docs/logo-cat.svg" alt="小喵命理 水晶猫 LOGO" width="96"/>
+
+**小喵命理 Xiaomiao Mingli**
+
+</div>
 
 本项目由 **小喵命理** 团队出品与维护。致力于用现代工程化方式重构传统命理体验。
 
