@@ -1,18 +1,18 @@
-# 九龙八字学术派理论 RAG & MCP 服务 (jiulong-bazi-mcp)
+# 九龙道长八字学术派理论 RAG & MCP 服务 (jiulong-bazi-mcp)
 
 <div align="center">
 
 <img src="docs/banner.svg" alt="小喵命理 · 九龙八字学术派理论 RAG" width="620"/>
 
-# 小喵命理 · 九龙八字学术派理论 RAG & MCP 服务
+# 小喵命理 · 九龙道长八字学术派理论 RAG & MCP 服务
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Protocol: Model Context Protocol](https://img.shields.io/badge/protocol-Model%20Context%20Protocol-green.svg)](https://modelcontextprotocol.io/)
 
-**由 [小喵命理](https://www.zwds.org) 官方出品** · 学术派传统子平八字知识库与 RAG 校验服务
+**由 [小喵命理](https://www.zwds.org) 官方出品** · 九龙道长八字知识库与 RAG 校验服务
 
-🌐 [小喵命理官网](https://www.zwds.org) &nbsp;|&nbsp; 🧭 [八字排盘在线体验](https://bz.zwds.org) &nbsp;|&nbsp; 🐾 [排盘平台](https://pp.zwds.org)
+🌐 [小喵命理官网](https://www.zwds.org) &nbsp;|&nbsp; 🧭 [八字排盘平台](https://bz.zwds.org) &nbsp;|&nbsp; 🐾 [紫微斗数排盘平台](https://pp.zwds.org)
 
 </div>
 
