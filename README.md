@@ -44,127 +44,86 @@
 ## 工作原理与核心架构
 
 ```text
-排盘 MCP (JSON 结构化八字数据)
+1. 用户提交八字
        │
        ▼
-提取特征标签 (日主、月令、刑冲合害)
+【第 1 步：排盘 MCP】
+   - 输出四柱、藏干、十神、纳音、神煞等结构化八字排盘数据
        │
        ▼
-JiulongRAGEngine (ChromaDB + 26 篇讲义/OCR 向量检索)
+【第 2 步：大模型初审（要点草稿）】
+   - 基于排盘数据与用户问题，提炼生成初版命理断语（一段话）
        │
        ▼
-build_jiulong_prompt() ──▶ 动态生成带溯源约束的 Prompt ──▶ 大模型 (LLM) 分析判断
+【第 3 步：九龙学术派 RAG MCP (annotate_bazi_draft)】
+   - 输入：大模型初审断语（一段话）
+   - 检索：ChromaDB 26 篇正统课件与 OCR 表格知识库
+   - 输出：命主的学术派理论批注与出处依据
+       │
+       ▼
+【第 4 步：提示词合并与管理员模板包装】
+   - 合并：排盘数据 + 命主学术批注 + 管理员后台提示词库 (prompt_templates)
+       │
+       ▼
+【大模型终审输出】
+   - 吐出逻辑严密、推演闭环、带正统九龙学术出处的最终报告
 ```
 
 ---
 
 ## 核心功能与 API 调用片段
 
-### 1. RAG 知识检索与 Prompt 拼装 (`analyzer_helper.py`)
+### 1. 核心工具：`annotate_bazi_draft`（输入一段话，输出命主批注）
 
-使用者可以将排盘 MCP 输出的结构化八字 JSON 作为输入，通过 RAG 检索九龙道长原版课程讲义，一键生成带有理论锚点溯源的 Prompt：
+这是九龙 MCP 最核心的调用方式。上层只需传入大模型初审的一段话，九龙 MCP 自动完成语义与特征拆解、RAG 向量检索，并返回格式化的命理批注：
 
 ```python
 from service.rag_engine import JiulongRAGEngine
-from service.analyzer_helper import build_jiulong_prompt
+from service.analyzer_helper import extract_search_queries, build_jiulong_annotations
 
-# 初始化 RAG 引擎
+# 1. 初始化 RAG 引擎
 rag = JiulongRAGEngine(notes_dir="/tmp/chenguang_processed_notes", db_path="data/chroma_db")
 rag.initialize()
 
-# 模拟排盘 MCP 输出的结构化八字数据
-mock_mcp_output = {
-    "chart_meta": {"gender": "女", "solar_datetime": "1992-05-18 09:30", "day_master": "辛金"},
-    "pillars": {
-        "year": {"stem": "壬", "branch": "申", "ten_god": "伤官"},
-        "month": {"stem": "癸", "branch": "丑", "ten_god": "食神"},
-        "day": {"stem": "辛", "branch": "巳", "ten_god": "日主"},
-        "hour": {"stem": "甲", "branch": "午", "ten_god": "正财"}
-    },
-    "relations": {"clashes": ["巳申合"], "voids": ["申酉"], "storage": ["丑"]}
-}
+# 2. 大模型初版断语草稿（输入一段话）
+llm_draft = """
+命主辛金生于丑月，局中癸水食神透干泄气，日支巳火坐配偶宫，时柱甲午财官两旺。
+初断：日元偏弱，丑月天寒地冻急需巳火午火暖局调候，但原局见巳申合，恐食神生财不力，财多身弱担不起财。婚姻方面配偶宫受刑合，感情易有波折暗涌。
+"""
 
-user_question = "请帮我分析一下近年的事业走向与财富格局，并指出需要注意的命理风险。"
+# 3. 提取特征关键词并检索九龙道长讲义
+queries = extract_search_queries(llm_draft)
+snippets = []
+for q in queries:
+    snippets.extend(rag.search(q, n_results=2))
 
-# 检索相关教案并拼装提示词
-snippets = rag.search("身强身弱取用神与流年断事", n_results=2)
-final_prompt = build_jiulong_prompt(mock_mcp_output, user_question, snippets)
-
-print(final_prompt)
+# 4. 生成命主的学术派批注（输出）
+annotation = build_jiulong_annotations(llm_draft, snippets[:3])
+print(annotation)
 ```
 
 ---
 
-## MCP 输出结果示例 (Output Demo)
+## MCP 实际输出效果示例 (Output Demo)
 
-当你运行 `python3 examples/demo_rag_prompt.py` 或通过 MCP 客户端调用 `build_analysis_prompt` 时，输出的完整 Prompt 结构如下：
+当大模型输入初版草稿调用 `annotate_bazi_draft` 工具时，九龙 MCP 返回的标准命主批注示例如下：
 
 ```markdown
-你是正统传统子平八字学术派的高级命理分析师，师承中岳庙全真教九龙道长（李九龙）。
-请严格依据以下提供的【排盘 MCP 结构化八字数据】、用户问题，并结合【九龙八字学术派理论参考】中的核心口诀与判定标准进行深度分析判断。
+【九龙道长学术派·命理批注与学术出处】
+经检索河南登封中岳庙全真教李九龙（九龙道长）正统子平八字学术派课程讲义与图表，对上述分析特作如下学术批注与理论锚定：
 
-严禁出现非八字体系的其他术数门派术语。分析必须有理有据，明确指出命理依据出自哪条理论原则。
+▶ 批注依据 [1]《第二十-二十二课日元身强身弱理论》 (关联度: 94.1182)：
+  一下子喜用变成了忌凶，命主将发生重大变化，喜用克泄耗的能量。财才，官杀，食伤。从弱格的八字遇到比劫运，易破财。
 
-【九龙八字学术派理论参考（来自李九龙道长正统课程讲义）】
-参考依据 1（来源：《第二十-二十二课日元身强身弱理论》）:
-身强身弱判定标准：月令当权，日主得生...（此处略去详细讲义与表格 OCR 识别原文）
+▶ 批注依据 [2]《第十六课地支六害六破详解(1)》 (关联度: 108.5855)：
+  此命局天克地冲年柱乙丑日柱己未，天干乙木克己土，地支丑未冲。
 
-参考依据 2（来源：《第三十九课流年断事》）:
-流年断事核心原则：岁运并临与刑冲合害之应期...（此处略去详细口诀原文）
+▶ 批注依据 [3]《第三课如何看一个人何时能发财》 (关联度: 123.3103)：
+  丁火日柱身弱但是他的八字有财，这叫做身弱财旺，这个财非常旺，因为酉酉自刑，大运流年遇印枭比劫就发财。
 
-【排盘 MCP 结构化八字数据】
-{
-  "chart_meta": {
-    "gender": "女",
-    "solar_datetime": "1992-05-18 09:30",
-    "day_master": "辛金"
-  },
-  "pillars": {
-    "year": {
-      "stem": "壬",
-      "branch": "申",
-      "ten_god": "伤官",
-      "nayin": "剑锋金"
-    },
-    "month": {
-      "stem": "癸",
-      "branch": "丑",
-      "ten_god": "食神",
-      "nayin": "桑柘木"
-    },
-    "day": {
-      "stem": "辛",
-      "branch": "巳",
-      "ten_god": "日主",
-      "nayin": "白蜡金"
-    },
-    "hour": {
-      "stem": "甲",
-      "branch": "午",
-      "ten_god": "正财",
-      "nayin": "沙中金"
-    }
-  },
-  "relations": {
-    "clashes": [
-      "巳申合"
-    ],
-    "voids": [
-      "申酉"
-    ],
-    "storage": [
-      "丑"
-    ]
-  }
-}
-
-【用户问题】
-请帮我分析一下近年的事业走向与财富格局，并指出需要注意的命理风险。
-
-【推演与判断要求】
-1. 先排盘过三关，分清日元强弱，取喜用与忌凶之神；
-2. 结合九龙学术派的燥湿平衡、阴阳平衡与十神比例进行层次判断；
-3. 紧扣用户问题，给出严谨、务实、有据可依的专业解答。
+【终审推演指令要求】
+1. 上述九龙道长正统讲义为终审分析的最高学术依据，若初版判断中存在与上述讲义冲突之处（如调候取用、合化条件、强弱分寸），必须以上述讲义为准进行修正；
+2. 输出最终结论时，要求逻辑严谨、推演闭环，并在关键论断处明确标注理论来源出处，严禁泛泛而谈或盲目迎合。
 ```
 
 ---

@@ -3,12 +3,45 @@ import sys
 import json
 from mcp.server.fastmcp import FastMCP
 from service.rag_engine import JiulongRAGEngine
+from service.analyzer_helper import extract_search_queries, build_jiulong_annotations
 
 # Initialize FastMCP server
 mcp = FastMCP("jiulong-bazi-mcp")
 
 # Initialize RAG engine
 rag_engine = JiulongRAGEngine()
+
+@mcp.tool()
+def annotate_bazi_draft(draft_text: str, n_results: int = 3) -> str:
+    """
+    输入大模型第一轮生成的命理分析/要点结论（一段话），
+    九龙 MCP 自动提取命理特征并在 26 篇正统教案及 OCR 图表中进行 RAG 检索，
+    直接输出专属于命主的学术派理论批注与推演依据。
+    
+    参数:
+        draft_text: 大模型初版生成的命理分析段落或论断要点（一段话）
+        n_results: 检索匹配的核心理论片段数量（默认3条）
+    返回:
+        命主的学术派批注文本（直接用于合并入第二轮终审 Prompt）
+    """
+    try:
+        queries = extract_search_queries(draft_text)
+        all_snippets = []
+        seen_keys = set()
+        for q in queries:
+            results = rag_engine.search(q, n_results=n_results)
+            for r in results:
+                key = (r.get("lesson"), r.get("content", "")[:60])
+                if key not in seen_keys:
+                    seen_keys.add(key)
+                    all_snippets.append(r)
+            if len(all_snippets) >= n_results:
+                break
+
+        annotation = build_jiulong_annotations(draft_text, all_snippets[:n_results])
+        return annotation
+    except Exception as e:
+        return f"【九龙学术派批注处理异常】: {str(e)}"
 
 @mcp.tool()
 def search_jiulong_theory(query: str, n_results: int = 3) -> str:
@@ -30,24 +63,9 @@ def search_jiulong_theory(query: str, n_results: int = 3) -> str:
 @mcp.tool()
 def validate_bazi_analysis(analysis_text: str) -> str:
     """
-    校验大模型生成的八字分析草稿是否符合九龙八字学术派正统学理，并自动检索相关课程出处进行标记（Grounding）。
-    
-    参数:
-        analysis_text: 待校验的八字分析内容或结论段落
+    校验大模型生成的八字分析草稿并返回命主批注（annotate_bazi_draft 的别名工具）。
     """
-    try:
-        # Extract key terms or query the rag engine using the text summary
-        summary_query = analysis_text[:100]
-        results = rag_engine.search(summary_query, n_results=2)
-        
-        validation_report = {
-            "status": "checked",
-            "grounding_sources": results,
-            "suggestion": "已依据九龙八字学术派理论进行溯源与标记，请参考检索到的课程讲义进行核对。"
-        }
-        return json.dumps(validation_report, ensure_ascii=False, indent=2)
-    except Exception as e:
-        return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
+    return annotate_bazi_draft(analysis_text)
 
 def main():
     parser = argparse.ArgumentParser(description="九龙八字学术派理论 RAG & MCP 服务")
