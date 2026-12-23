@@ -1,21 +1,35 @@
-# 九龙八字理论 MCP 服务 (jiulong-bazi-mcp)
+# 九龙八字学术派理论 RAG & MCP 服务 (jiulong-bazi-mcp)
 
-基于**全真教龙门派/嵩山中岳庙传承弟子李九龙（九龙道长）**正统传统子平八字学术派理论构建的 **Model Context Protocol (MCP)** 服务。
+<div align="center">
 
-本服务内置了完整的九龙八字基础及进阶课程知识库（含 26 篇核心理论教案、表格数据及数百张图表 OCR 识别结果），通过 RAG（检索增强生成）与规则校验机制，为 LLM（Claude、Cursor 等）提供精准、正统的八字学术派理论检索、标记与断盘校验能力。
+# 小喵命理 · 九龙八字学术派理论 RAG & MCP 服务
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![Protocol: Model Context Protocol](https://img.shields.io/badge/protocol-Model%20Context%20Protocol-green.svg)](https://modelcontextprotocol.io/)
+
+**由 [小喵命理](https://www.zwds.org) 官方出品** · 学术派传统子平八字知识库与 RAG 校验服务
+
+🌐 [小喵命理官网](https://www.zwds.org) &nbsp;|&nbsp; 🧭 [八字排盘在线体验](https://bz.zwds.org) &nbsp;|&nbsp; 🐾 [排盘平台](https://pp.zwds.org)
+
+</div>
+
+本服务专为传统子平八字**学术派**打造，融合了全真教龙门派/嵩山中岳庙传承弟子 **李九龙（九龙道长）** 的正统八字基础与进阶课程体系。
+
+通过 **RAG（检索增强生成）** 与 **Model Context Protocol (MCP)** 架构，将 26 篇核心理论教案（含数百张表格与图解 OCR 识别结果）结构化向量化，为大模型（Claude、Cursor 等）提供正统的学术派理论检索、命理锚定与断盘规则校验能力。
 
 ## 传承背景
 
 - **导师**：李九龙（九龙道长）
-- **渊源**：河南登封嵩山中岳庙全真教弟子，精研传统子平命理、盲派干支象法及道家易学。
-- **核心理论体系**：强调“看八字流程顺序、燥湿平衡、阴阳平衡、十神吉凶比例、地支刑冲破害、墓库空亡、身强身弱取用、婚姻核心原则及流年应期断事”。
+- **渊源**：河南登封嵩山中岳庙全真教弟子，精研传统子平命理、干支象法及道家易学。
+- **核心理论体系**：涵盖八字排盘流程、燥湿平衡、阴阳平衡、十神吉凶比例、地支刑冲破害、墓库空亡、身强身弱取用、婚姻核心原则及流年应期断事。
 
 ---
 
 ## 核心功能 (MCP Tools)
 
 1. **`search_jiulong_theory`**：
-   - 检索九龙八字理论知识库（RAG），支持按关键词、课程主题（如婚姻、格局、身强身弱、十神比例）精准查询九龙道长原版口诀与判定标准。
+   - 检索九龙八字理论知识库（RAG），支持按关键词、课程主题精准查询九龙道长原版口诀与判定标准。
 2. **`query_bazi_rules`**：
    - 结构化查询九龙八字核心断盘法则（如燥湿平衡、墓库刑冲、婚姻核心原则）。
 3. **`validate_bazi_analysis`**：
@@ -44,12 +58,23 @@ pip install mcp pillow pytesseract python-docx chromadb sentence-transformers
 {
   "mcpServers": {
     "jiulong-bazi-mcp": {
-      "command": "python",
-      "args": ["/path/to/jiulong-bazi-mcp/src/server.py"]
+      "command": "/绝对路径/jiulong-bazi-mcp/.venv/bin/python",
+      "args": ["/绝对路径/jiulong-bazi-mcp/server.py", "--transport", "stdio"]
     }
   }
 }
 ```
 
-## License
-MIT
+---
+
+## 关于 · 小喵命理 🐾
+
+本项目由 **小喵命理** 团队出品与维护。致力于用现代工程化方式重构传统命理体验。
+
+- 🌐 **官方网站**：[https://www.zwds.org](https://www.zwds.org)
+- 🧭 **八字排盘**：[https://bz.zwds.org](https://bz.zwds.org)
+- 🐾 **排盘平台**：[https://pp.zwds.org](https://pp.zwds.org)
+
+## 开源协议
+
+本项目采用 [MIT License](LICENSE) 授权许可。欢迎提交 Issue 与 Pull Request 共同完善传统子平学术派命理体系！
