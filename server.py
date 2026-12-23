@@ -69,15 +69,19 @@ def validate_bazi_analysis(analysis_text: str) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description="九龙八字学术派理论 RAG & MCP 服务")
-    parser.add_argument("--transport", choices=["stdio", "sse"], default="stdio", help="传输协议")
-    parser.add_argument("--host", default="127.0.0.1", help="SSE 主机地址")
-    parser.add_argument("--port", type=int, default=18106, help="SSE 端口")
+    parser.add_argument("--transport", choices=["stdio", "sse", "streamable-http"], default="stdio", help="传输协议")
+    parser.add_argument("--host", default="127.0.0.1", help="主机地址")
+    parser.add_argument("--port", type=int, default=18106, help="端口")
     args = parser.parse_args()
 
     print(f"Starting Jiulong Bazi RAG MCP Server (transport={args.transport})...", file=sys.stderr)
     rag_engine.initialize()
 
-    if args.transport == "sse":
+    if args.transport == "streamable-http":
+        mcp.settings.host = args.host
+        mcp.settings.port = args.port
+        mcp.run(transport="streamable-http")
+    elif args.transport == "sse":
         mcp.run(transport="sse")
     else:
         mcp.run(transport="stdio")
