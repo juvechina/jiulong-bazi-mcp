@@ -59,8 +59,8 @@ def extract_search_queries(draft_text: str, user_question: str = "", chart_conte
 
 def build_jiulong_annotations(rag_snippets: list[dict]) -> str:
     """
-    输出精炼的九龙道长批注，清理掉所有带“# 课程文件：”的冗余标题头，
-    只保留干货理论和典型场景口诀内容。
+    输出精炼的九龙道长批注，清理掉所有 【场景标签:...】、【课程:...】、# 课程文件 等冗余前缀与标题头，
+    只保留纯正干货理论和典型场景口诀。
     """
     if not rag_snippets:
         return "九龙道长批注如下：" + chr(10) + "暂无特定理论批注，严格遵循子平八字正统法则推演。"
@@ -69,24 +69,33 @@ def build_jiulong_annotations(rag_snippets: list[dict]) -> str:
     valid_idx = 1
     for item in rag_snippets:
         content = item.get("content", "").strip()
-        # 过滤掉 RAG 文本块中可能包含的 # 课程文件标题行
+        # 彻底剥离向量检索前置的 【场景标签:...】 与 【课程:...】
+        content = re.sub(r'【场景标签:[^】]*】', '', content)
+        content = re.sub(r'【课程:[^】]*】', '', content)
+        content = content.strip()
+
+        # 过滤掉不必要的标题行与标签行
         clean_lines = []
         for line in content.splitlines():
             line_str = line.strip()
-            if line_str.startswith("#") or "课程文件：" in line_str or "--- [表格" in line_str:
+            if line_str.startswith("#") or "课程文件：" in line_str or "--- [表格" in line_str or "【场景标签" in line_str or "【课程" in line_str:
                 continue
             if line_str:
                 clean_lines.append(line_str)
         
         final_content = " ".join(clean_lines)
-        if len(final_content) > 15:
+        if len(final_content) > 10:
             lines.append(f"{valid_idx}、{final_content}")
             valid_idx += 1
 
     if valid_idx == 1:
-        # 如果过滤后为空，回退保留原始内容
+        # 如果过滤后为空，回退保留原始内容（但也剥离标签）
         for idx, item in enumerate(rag_snippets, 1):
-            content = " ".join(item.get("content", "").strip().splitlines())
-            lines.append(f"{idx}、{content}")
+            content = item.get("content", "")
+            content = re.sub(r'【场景标签:[^】]*】', '', content)
+            content = re.sub(r'【课程:[^】]*】', '', content)
+            content = " ".join(content.strip().splitlines())
+            if content.strip():
+                lines.append(f"{idx}、{content.strip()}")
 
     return chr(10).join(lines)
