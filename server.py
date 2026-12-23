@@ -12,23 +12,23 @@ mcp = FastMCP("jiulong-bazi-mcp")
 rag_engine = JiulongRAGEngine()
 
 @mcp.tool()
-def annotate_bazi_draft(draft_text: str, user_question: str = "", n_results: int = 4) -> str:
+def annotate_bazi_draft(draft_text: str, user_question: str = "", chart_context: str = "", n_results: int = 4) -> str:
     """
-    输入大模型第一轮生成的命理分析/要点结论以及用户问题，
-    九龙 MCP 自动提取命理特征与用户关切，在全量子平教案与 OCR 表格中进行多路 RAG 检索，
-    输出纯净、干货的九龙道长学术派批注。
+    输入大模型第一轮生成的命理分析/要点结论、用户问题以及排盘硬数据（chart_context），
+    九龙 MCP 自动结合排盘特征、用户关切与初版草稿，在全量子平教案与讲义中进行多路 RAG 检索，
+    精准对照出讲义里的典型场景与实战口诀，输出纯净的九龙道长学术派批注。
     
     参数:
         draft_text: 大模型初版生成的命理分析段落或论断要点
-        user_question: 用户的原始提问（用于指导 RAG 精准对齐业务诉求）
+        user_question: 用户的原始提问
+        chart_context: 排盘 MCP 生成的结构化命盘数据卡（含格局、旺衰、干支、神煞等）
         n_results: 检索匹配的核心理论片段数量（默认4条）
     """
     try:
-        queries = extract_search_queries(draft_text, user_question=user_question)
+        queries = extract_search_queries(draft_text, user_question=user_question, chart_context=chart_context)
         all_snippets = []
         seen_keys = set()
         for q in queries:
-            # 适当降低温度/控制检索粒度，多路召回
             results = rag_engine.search(q, n_results=2)
             for r in results:
                 content_snippet = r.get("content", "").strip()
@@ -41,7 +41,7 @@ def annotate_bazi_draft(draft_text: str, user_question: str = "", n_results: int
 
         # 如果召回不足，用默认核心主题兜底
         if len(all_snippets) < 2:
-            fallback_hits = rag_engine.search("身强身弱取用神与流年断事", n_results=2)
+            fallback_hits = rag_engine.search("身强身弱取用神与格局断事场景", n_results=2)
             for r in fallback_hits:
                 key = (r.get("lesson"), r.get("content", "")[:50])
                 if key not in seen_keys:
