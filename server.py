@@ -12,33 +12,43 @@ mcp = FastMCP("jiulong-bazi-mcp")
 rag_engine = JiulongRAGEngine()
 
 @mcp.tool()
-def annotate_bazi_draft(draft_text: str, n_results: int = 3) -> str:
+def annotate_bazi_draft(draft_text: str, user_question: str = "", n_results: int = 4) -> str:
     """
-    输入大模型第一轮生成的命理分析/要点结论（一段话），
-    九龙 MCP 自动提取命理特征并在全量正统教案（含晨光与宗晨笔记、OCR 图表）中进行 RAG 检索，
-    直接输出专属于命主的学术派理论批注与推演依据。
+    输入大模型第一轮生成的命理分析/要点结论以及用户问题，
+    九龙 MCP 自动提取命理特征与用户关切，在全量子平教案与 OCR 表格中进行多路 RAG 检索，
+    输出纯净、干货的九龙道长学术派批注。
     
     参数:
-        draft_text: 大模型初版生成的命理分析段落或论断要点（一段话）
-        n_results: 检索匹配的核心理论片段数量（默认3条）
-    返回:
-        命主的学术派批注文本（直接用于合并入第二轮终审 Prompt）
+        draft_text: 大模型初版生成的命理分析段落或论断要点
+        user_question: 用户的原始提问（用于指导 RAG 精准对齐业务诉求）
+        n_results: 检索匹配的核心理论片段数量（默认4条）
     """
     try:
-        queries = extract_search_queries(draft_text)
+        queries = extract_search_queries(draft_text, user_question=user_question)
         all_snippets = []
         seen_keys = set()
         for q in queries:
-            results = rag_engine.search(q, n_results=n_results)
+            # 适当降低温度/控制检索粒度，多路召回
+            results = rag_engine.search(q, n_results=2)
             for r in results:
-                key = (r.get("lesson"), r.get("content", "")[:60])
-                if key not in seen_keys:
+                content_snippet = r.get("content", "").strip()
+                key = (r.get("lesson"), content_snippet[:50])
+                if key not in seen_keys and len(content_snippet) > 30:
                     seen_keys.add(key)
                     all_snippets.append(r)
             if len(all_snippets) >= n_results:
                 break
 
-        annotation = build_jiulong_annotations(draft_text, all_snippets[:n_results])
+        # 如果召回不足，用默认核心主题兜底
+        if len(all_snippets) < 2:
+            fallback_hits = rag_engine.search("身强身弱取用神与流年断事", n_results=2)
+            for r in fallback_hits:
+                key = (r.get("lesson"), r.get("content", "")[:50])
+                if key not in seen_keys:
+                    seen_keys.add(key)
+                    all_snippets.append(r)
+
+        annotation = build_jiulong_annotations(all_snippets[:n_results])
         return annotation
     except Exception as e:
         return f"【九龙学术派批注处理异常】: {str(e)}"
@@ -47,10 +57,6 @@ def annotate_bazi_draft(draft_text: str, n_results: int = 3) -> str:
 def search_jiulong_theory(query: str, n_results: int = 3) -> str:
     """
     检索九龙八字学术派理论知识库（RAG），支持按关键词查询九龙道长原版课程讲义、口诀及表格OCR内容。
-    
-    参数:
-        query: 检索关键词或问题（例如：“身强身弱怎么取用神”、“婚姻核心原则”、“空亡详解”等）
-        n_results: 返回的最相关段落数量（默认3条）
     """
     try:
         results = rag_engine.search(query, n_results=n_results)
@@ -63,7 +69,7 @@ def search_jiulong_theory(query: str, n_results: int = 3) -> str:
 @mcp.tool()
 def validate_bazi_analysis(analysis_text: str) -> str:
     """
-    校验大模型生成的八字分析草稿并返回命主批注（annotate_bazi_draft 的别名工具）。
+    校验大模型生成的八字分析草稿并返回命主批注。
     """
     return annotate_bazi_draft(analysis_text)
 
