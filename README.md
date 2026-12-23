@@ -18,7 +18,7 @@
 
 本服务专为传统子平八字**学术派**打造，融合了全真教龙门派/嵩山中岳庙传承弟子 **李九龙（九龙道长）** 的正统八字基础与进阶课程体系。
 
-通过 **RAG（检索增强生成）** 与 **Model Context Protocol (MCP)** 架构，将 26 篇核心理论教案（含数百张表格与图解 OCR 识别结果）结构化向量化，为大模型（Claude、Cursor 等）提供正统的学术派理论检索、命理锚定与断盘规则校验能力。
+通过 **RAG（检索增强生成）** 与 **Model Context Protocol (MCP)** 架构，整合了由晨光与宗晨整理的 65 篇核心理论教案（含数百张表格与图解 OCR 识别结果，切片索引达 1,550+ 个语义块），为大模型（Claude、Cursor 等）提供正统的学术派理论检索、命理锚定与断盘规则校验能力。
 
 ---
 
@@ -57,7 +57,7 @@
        ▼
 【第 3 步：九龙学术派 RAG MCP (annotate_bazi_draft)】
    - 输入：大模型初审断语（一段话）
-   - 检索：ChromaDB 26 篇正统课件与 OCR 表格知识库
+   - 检索：ChromaDB 65 篇正统课件与 OCR 表格知识库 (1,550+ 切片)
    - 输出：命主的学术派理论批注与出处依据
        │
        ▼
@@ -81,8 +81,8 @@
 from service.rag_engine import JiulongRAGEngine
 from service.analyzer_helper import extract_search_queries, build_jiulong_annotations
 
-# 1. 初始化 RAG 引擎
-rag = JiulongRAGEngine(notes_dir="/tmp/chenguang_processed_notes", db_path="data/chroma_db")
+# 1. 初始化 RAG 引擎（自动加载 data/notes 下的全部 65 篇讲义与 OCR 切片）
+rag = JiulongRAGEngine()
 rag.initialize()
 
 # 2. 大模型初版断语草稿（输入一段话）

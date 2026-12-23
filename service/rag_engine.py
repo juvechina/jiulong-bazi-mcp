@@ -4,27 +4,33 @@ from sentence_transformers import SentenceTransformer
 import chromadb
 
 class JiulongRAGEngine:
-    def __init__(self, notes_dir="/tmp/chenguang_processed_notes", db_path="/root/jiulong-bazi-mcp/data/chroma_db"):
-        self.notes_dir = notes_dir
-        self.db_path = db_path
+    def __init__(self, notes_dir=None, db_path=None):
+        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.notes_dir = notes_dir or os.path.join(base_dir, "data", "notes")
+        self.db_path = db_path or os.path.join(base_dir, "data", "chroma_db")
         self.model_name = "shibing624/text2vec-base-chinese"
         self.encoder = None
         self.client = None
         self.collection = None
 
-    def initialize(self):
+    def initialize(self, force_reindex=False):
         print("Initializing embedding model...")
         self.encoder = SentenceTransformer(self.model_name)
         
         os.makedirs(self.db_path, exist_ok=True)
         self.client = chromadb.PersistentClient(path=self.db_path)
+        if force_reindex:
+            try:
+                self.client.delete_collection(name="jiulong_bazi_notes")
+            except Exception:
+                pass
         self.collection = self.client.get_or_create_collection(name="jiulong_bazi_notes")
         
         if self.collection.count() == 0:
             print("Ingesting processed notes into ChromaDB...")
             self._ingest_notes()
         else:
-            print("Loaded existing vector store with chunks.")
+            print(f"Loaded existing vector store with {self.collection.count()} chunks.")
 
     def _ingest_notes(self):
         txt_files = glob.glob(os.path.join(self.notes_dir, "*.txt"))

@@ -15,7 +15,7 @@ rag_engine = JiulongRAGEngine()
 def annotate_bazi_draft(draft_text: str, n_results: int = 3) -> str:
     """
     输入大模型第一轮生成的命理分析/要点结论（一段话），
-    九龙 MCP 自动提取命理特征并在 26 篇正统教案及 OCR 图表中进行 RAG 检索，
+    九龙 MCP 自动提取命理特征并在全量正统教案（含晨光与宗晨笔记、OCR 图表）中进行 RAG 检索，
     直接输出专属于命主的学术派理论批注与推演依据。
     
     参数:

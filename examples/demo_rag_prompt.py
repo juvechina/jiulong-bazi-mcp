@@ -12,11 +12,8 @@ from service.analyzer_helper import extract_search_queries, build_jiulong_annota
 def run_demo():
     print("=== 九龙八字学术派 MCP：输入初版论断，输出命主批注演示 ===")
 
-    # 1. 初始化 RAG 引擎
-    rag = JiulongRAGEngine(
-        notes_dir="/tmp/chenguang_processed_notes",
-        db_path=os.path.join(BASE_DIR, "data", "chroma_db")
-    )
+    # 1. 初始化 RAG 引擎（默认自动加载 data/notes 下的全部整合笔记）
+    rag = JiulongRAGEngine()
     rag.initialize()
 
     # 2. 模拟大模型根据排盘数据生成的第一轮初版论断（一段话）
